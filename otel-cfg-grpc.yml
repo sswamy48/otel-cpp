@@ -1,0 +1,34 @@
+exporters:
+  grpc_exporter:
+    type: "otlp_grpc"
+    endpoint: "http://x.x.x.x:4318"
+    use_ssl_credentials: false
+    timeout: 10
+
+processors:
+  batch_processor:
+    type: "batch"
+    max_queue_size: 2048
+    schedule_delay: 5000
+    max_export_batch_size: 512
+
+samplers:
+  always_on_sampler:
+    type: "always_on"
+
+providers:
+  trace_provider:
+    resources:
+      - service.name: "legacy-payment-gateway"
+      - service.version: "1.0.0"
+      - service.instance.id: "gateway-instance-1"
+
+signals:
+  traces:
+    scope_name: "payment-gateway-tracer"
+    exporters:
+      - grpc_exporter
+    processors:
+      - batch_processor
+    samplers: always_on_sampler
+    providers: trace_provider

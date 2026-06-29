@@ -1,0 +1,42 @@
+exporters:
+  http_exporter:
+    type: otlp_http
+    thread_name: "OTLP/HTTP trace"
+    endpoint: "http://x.x.x.x:4319/v1/traces"
+    content_type: json
+    json_bytes_mapping: hexid
+    debug: false
+    timeout: 10
+    http_headers: []
+    max_concurrent_requests: 64
+    max_requests_per_connection: 8
+    ssl_insecure_skip_verify: true
+
+processors:
+  batch_processor:
+    type: batch
+    thread_name: "proc/batch trac"
+    max_queue_size: 2048
+    schedule_delay: 5000
+    max_export_batch_size: 512
+
+samplers:
+  always_on_sampler:
+    type: always_on
+
+providers:
+  trace_provider:
+    resources:
+      - service.name: "legacy-payment-gateway"
+      - service.version: "1.0.0"
+      - service.instance.id: "gateway-instance-1"
+
+signals:
+  traces:
+    scope_name: "payment-gateway-tracer"
+    exporters:
+      - http_exporter
+    processors:
+      - batch_processor
+    samplers: always_on_sampler
+    providers: trace_provider
